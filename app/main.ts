@@ -7,7 +7,7 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
 
     connection.on("data", (data) => {
         const message = data.toString().split("\n")[4].replace("\r", "");
-        const response = `$${Buffer.byteLength(message)}\r\n${message}\r\n`;
+        const response = `$${message.length}\r\n${message}\r\n`;
 
         console.log(response);
         connection.write(response);
