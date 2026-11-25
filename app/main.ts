@@ -8,7 +8,11 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
     console.log("Client connected");
     connection.on("data", (data) => {
         const message = data.toString().split("\n")[4];
-        connection.write(`$${message.length}\r\n${message}\r\n`);
+        const response = `${message.length}\r\n${message}\r\n`;
+
+        console.log(response);
+        console.log(JSON.stringify(response));
+        connection.write(JSON.stringify(response));
     });
 });
 
