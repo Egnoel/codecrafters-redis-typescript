@@ -4,7 +4,12 @@ import * as fs from "fs/promises";
 
 console.log("Logs from your program will appear here!");
 
-const database = new Map<string, string>();
+interface Entry {
+    value: string;
+    expiresAt: number | null;
+}
+
+const database = new Map<string, Entry>();
 
 const server: net.Server = net.createServer((connection: net.Socket) => {
     console.log("Client connected");
@@ -23,7 +28,7 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
             case "ECHO":
                 if (parsedArray.arguments.length > 0) {
                     for (const arg of parsedArray.arguments) {
-                        connection.write(`$${arg.length}\r\n${arg}\r\n`);
+                        connection.write(`$${Buffer.byteLength(arg)}\r\n${arg}\r\n`);
                     }
                 } else {
                     connection.write("$-1\r\n");
@@ -31,9 +36,14 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
                 break;
             case "SET":
                 if (parsedArray.arguments.length >= 2) {
-                    const [key, value] = parsedArray.arguments;
+                    const [key, value, px, expire] = parsedArray.arguments;
 
-                    database.set(key, value);
+                    let expiresAt: number | null = null;
+                    if (px !== undefined) {
+                        expiresAt = Date.now() + parseInt(expire, 10);
+                    }
+
+                    database.set(key, { value, expiresAt });
 
                     connection.write("+OK\r\n");
                 } else {
@@ -43,10 +53,15 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
             case "GET":
                 if (parsedArray.arguments.length >= 1) {
                     const key = parsedArray.arguments[0];
-                    const value = database.get(key);
+                    const entry = database.get(key);
 
-                    if (value !== undefined) {
-                        connection.write(`$${Buffer.byteLength(value)}\r\n${value}\r\n`);
+                    if (entry && entry.value !== undefined) {
+                        if (entry.expiresAt === null || entry.expiresAt > Date.now()) {
+                            connection.write(`$${Buffer.byteLength(entry.value)}\r\n${entry.value}\r\n`);
+                        } else {
+                            database.delete(key);
+                            connection.write("$-1\r\n");
+                        }
                     } else {
                         connection.write("$-1\r\n");
                     }
