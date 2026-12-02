@@ -68,6 +68,36 @@ export const selectedCommand = (command: string, args: string[]) => {
             } else {
                 return ("-ERR wrong number of arguments for 'rpush' command\r\n");
             }
+        case "LRANGE":
+            if (args.length >= 3) {
+                const key = args[0];
+                const start = parseInt(args[1], 10);
+                let stop = parseInt(args[2], 10);
+
+                const list = pushDatabase.get(key);
+                if (!list) {
+                    return ("*0\r\n");
+                }
+
+                if (start < 0 || stop < 0 || start > stop) {
+                    return ("*0\r\n");
+                }
+                if (start >= list.length) {
+                    return ("*0\r\n");
+                }
+                if (stop >= list.length) {
+                    stop = list.length - 1;
+                }
+
+                const range = list.slice(Math.max(0, start), Math.max(0, stop + 1));
+                let response = `*${range.length}\r\n`;
+                for (const item of range) {
+                    response += `$${Buffer.byteLength(item)}\r\n${item}\r\n`;
+                }
+                return response;
+            } else {
+                return ("-ERR wrong number of arguments for 'lrange' command\r\n");
+            }
 
         default:
             return ("-ERR unknown command\r\n");
