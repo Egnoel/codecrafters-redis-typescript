@@ -94,7 +94,7 @@ export const selectedCommand = (command: string, args: string[]) => {
                 }
 
                 if (start < 0 && absoluteValue(start) > list.length) {
-                    return ("*0\r\n");
+                    start = 0;
                 }
 
                 if (start < 0) {
