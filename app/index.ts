@@ -71,7 +71,7 @@ export const selectedCommand = (command: string, args: string[]) => {
         case "LRANGE":
             if (args.length >= 3) {
                 const key = args[0];
-                const start = parseInt(args[1], 10);
+                let start = parseInt(args[1], 10);
                 let stop = parseInt(args[2], 10);
 
                 const list = pushDatabase.get(key);
@@ -79,7 +79,7 @@ export const selectedCommand = (command: string, args: string[]) => {
                     return ("*0\r\n");
                 }
 
-                if (start < 0 || stop < 0 || start > stop) {
+                if (start > absoluteValue(stop)) {
                     return ("*0\r\n");
                 }
                 if (start >= list.length) {
@@ -87,6 +87,22 @@ export const selectedCommand = (command: string, args: string[]) => {
                 }
                 if (stop >= list.length) {
                     stop = list.length - 1;
+                }
+
+                if (stop < 0 && absoluteValue(stop) > list.length) {
+                    stop = 0;
+                }
+
+                if (start < 0 && absoluteValue(start) > list.length) {
+                    return ("*0\r\n");
+                }
+
+                if (start < 0) {
+                    start = list.length + start;
+                }
+
+                if (stop < 0) {
+                    stop = list.length + stop;
                 }
 
                 const range = list.slice(Math.max(0, start), Math.max(0, stop + 1));
@@ -102,4 +118,8 @@ export const selectedCommand = (command: string, args: string[]) => {
         default:
             return ("-ERR unknown command\r\n");
     }
+}
+
+function absoluteValue(stop: number) {
+    return Math.abs(stop);
 }
